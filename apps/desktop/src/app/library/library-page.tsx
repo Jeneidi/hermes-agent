@@ -34,7 +34,9 @@ import { ImageGrid, ItemTable, Pager } from './library-collections'
 import { useLibraryCopy } from './library-copy'
 import { ImageLightbox, ImagePreview } from './library-image-view'
 import { MarkdownPreviewView } from './library-markdown-view'
+import { LibraryTextResults, textHitKey } from './library-text-results'
 import { useItemIndex } from './use-item-index'
+import { useLibraryTextSearch } from './use-library-text-search'
 
 const IMAGE_PAGE = 24
 const TABLE_PAGE = 100
@@ -187,13 +189,15 @@ interface LibraryStateProps {
   loading: boolean
   /** The search that found nothing ('' when none is typed). */
   noMatches: string
+  /** Search inside files found some, so "no matches" would be wrong. */
+  foundInside: boolean
   shown: number
   onRetry: () => void
 }
 
 /** What the stage shows under its header: the error (over whatever was found before), the first
  *  load's skeleton, an empty or no-match state, or the items. */
-function LibraryState({ body, error, loading, noMatches, onRetry, shown }: LibraryStateProps) {
+function LibraryState({ body, error, foundInside, loading, noMatches, onRetry, shown }: LibraryStateProps) {
   const copy = useLibraryCopy()
 
   return (
@@ -217,6 +221,7 @@ function LibraryState({ body, error, loading, noMatches, onRetry, shown }: Libra
         body
       ) : (
         !error &&
+        !foundInside &&
         (noMatches ? (
           <EmptyState description={copy.noMatchesDescription(noMatches)} title={copy.noMatchesTitle} />
         ) : (
@@ -249,9 +254,17 @@ export function LibraryPage(props: ComponentProps<'section'>) {
   const returnTo = useRef<{ id: string; top: number } | null>(null)
   const { chats, items } = index
 
-  useRefreshHotkey(() => void index.refresh())
+  const typed = useDeferredValue(searchText).trim()
+  const query = normalize(typed)
+  const inside = useLibraryTextSearch(items, chats, typed)
 
-  const query = normalize(useDeferredValue(searchText))
+  const refreshList = () => {
+    inside.clear()
+    void index.refresh()
+  }
+
+  useRefreshHotkey(refreshList)
+
   const { images, rows, counts } = useMemo(() => {
     const counts = { all: 0, image: 0, file: 0, link: 0 }
     const images: ArtifactRecord[] = []
@@ -288,8 +301,8 @@ export function LibraryPage(props: ComponentProps<'section'>) {
   }, [])
 
   const openPreview = useCallback(
-    (item: ArtifactRecord) => {
-      returnTo.current = { id: item.id, top: scrollNode?.scrollTop ?? 0 }
+    (item: ArtifactRecord, returnId = item.id) => {
+      returnTo.current = { id: returnId, top: scrollNode?.scrollTop ?? 0 }
       setPreview(item.id)
     },
     [scrollNode]
@@ -318,7 +331,10 @@ export function LibraryPage(props: ComponentProps<'section'>) {
     }
   }, [preview, scrollNode])
 
-  const previewMarkdown = findPreviewMarkdown(preview, previewIndex, rows)
+  // A file found by its text need not match the search by name, so it can be missing from `rows`.
+  const previewMarkdown =
+    findPreviewMarkdown(preview, previewIndex, rows) ??
+    findPreviewMarkdown(preview, previewIndex, inside.scan?.hits.map(hit => hit.item) ?? [])
 
   useLayoutEffect(() => {
     if (isPreviewMissing(preview, previewIndex, previewMarkdown)) {
@@ -338,9 +354,9 @@ export function LibraryPage(props: ComponentProps<'section'>) {
     [chats]
   )
   const openItem = useCallback(
-    (item: ArtifactRecord) => {
+    (item: ArtifactRecord, returnId?: string) => {
       if (isMarkdownItem(item)) {
-        openPreview(item)
+        openPreview(item, returnId)
 
         return
       }
@@ -358,7 +374,7 @@ export function LibraryPage(props: ComponentProps<'section'>) {
         className="library-refresh"
         data-busy={index.refreshing || undefined}
         disabled={index.refreshing}
-        onClick={() => void index.refresh()}
+        onClick={refreshList}
         size="icon"
         variant="secondary"
       >
@@ -453,12 +469,19 @@ export function LibraryPage(props: ComponentProps<'section'>) {
               {search}
               {refresh}
             </PageStickyBar>
+            <LibraryTextResults
+              chats={chats}
+              onOpen={item => openItem(item, textHitKey(item))}
+              search={inside}
+              tab={tab}
+            />
             <LibraryState
               body={body}
               error={index.error}
+              foundInside={Boolean(inside.scan?.hits.length)}
               loading={loading}
               noMatches={query ? searchText : ''}
-              onRetry={() => void index.refresh()}
+              onRetry={refreshList}
               shown={images.length + rows.length}
             />
           </>
