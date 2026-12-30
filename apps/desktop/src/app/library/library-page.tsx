@@ -19,6 +19,7 @@ import { SearchField } from '@/components/ui/search-field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
+import { CachedLinkTitlesOnly } from '@/lib/external-link'
 import { isMarkdownDocumentPath } from '@/lib/media'
 import { normalize } from '@/lib/text'
 
@@ -414,20 +415,24 @@ export function LibraryPage(props: ComponentProps<'section'>) {
   )
 
   const body = (
-    <LibraryBody
-      chats={chats}
-      images={images}
-      onOpenChat={openChat}
-      onOpenImage={openPreview}
-      onOpenItem={openItem}
-      onPage={next => setPages(current => ({ ...current, [tab]: next }))}
-      onTab={setTab}
-      page={page}
-      results={results}
-      rows={rows}
-      tab={tab}
-      view={browse.view}
-    />
+    <CachedLinkTitlesOnly.Provider
+      value={browse.view !== 'grouped' || browse.sort !== 'newest' || activeFilters(browse) > 0}
+    >
+      <LibraryBody
+        chats={chats}
+        images={images}
+        onOpenChat={openChat}
+        onOpenImage={openPreview}
+        onOpenItem={openItem}
+        onPage={next => setPages(current => ({ ...current, [tab]: next }))}
+        onTab={setTab}
+        page={page}
+        results={results}
+        rows={rows}
+        tab={tab}
+        view={browse.view}
+      />
+    </CachedLinkTitlesOnly.Provider>
   )
 
   const viewImage =
