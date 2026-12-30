@@ -70,19 +70,20 @@ interface ThumbProps {
 /** An image as a cover-cropped thumbnail; a source that cannot be shown says so in place. */
 export const ItemThumb = memo(function ItemThumb({ chat, className, item }: ThumbProps) {
   const { failed, src } = useItemImageSrc(item, chat)
-  const [broken, setBroken] = useState(false)
+  // Which source failed to decode: a restored or replaced image is a different source, so it shows again.
+  const [brokenSrc, setBrokenSrc] = useState<null | string>(null)
   const copy = useLibraryCopy()
 
   return (
     <span className={className} data-slot="library-thumb">
-      {failed || broken ? (
+      {failed || brokenSrc === src ? (
         <span className="library-thumb-missing">
           <PixelIcon name="image" />
           <span className="sr-only">{copy.imageUnavailable}</span>
         </span>
       ) : (
         src && (
-          <img alt="" decoding="async" draggable={false} loading="lazy" onError={() => setBroken(true)} src={src} />
+          <img alt="" decoding="async" draggable={false} loading="lazy" onError={() => setBrokenSrc(src)} src={src} />
         )
       )}
     </span>
