@@ -14,6 +14,7 @@ import type { IndexedChat } from '../artifacts/item-index-snapshot'
 import { chatOfItem } from './library-actions'
 import { formatItemTime, ItemThumb, itemTypeTag, useItemImageSrc } from './library-collections'
 import { useLibraryCopy } from './library-copy'
+import { ItemHistoryButton } from './library-versions'
 import { ShowItemInFolder } from './show-item-in-folder'
 
 /** Neighbours either side of the open image in the filmstrip. */
@@ -194,6 +195,7 @@ export function ImagePreview(props: ImagePreviewProps) {
             title={copy.copyPath}
           />
           <ShowItemInFolder chat={chat} className="size-8" item={item} />
+          <ItemHistoryButton chat={chat} item={item} />
           <Tip label={copy.download}>
             <Button aria-label={copy.download} onClick={() => onDownload(item)} size="icon" variant="ghost">
               <PixelIcon name="download" />

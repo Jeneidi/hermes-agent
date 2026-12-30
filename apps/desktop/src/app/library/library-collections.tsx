@@ -16,6 +16,7 @@ import { PageCard } from '../redesign/page-section'
 import { chatOfItem, itemOwner } from './library-actions'
 import { type LibraryCopy, useLibraryCopy } from './library-copy'
 import { LibraryRowMenu } from './library-row-menu'
+import { ItemFileActions, useItemRestores } from './library-versions'
 import { ShowItemInFolder } from './show-item-in-folder'
 
 export const formatItemTime = (timestamp: number) => fmtDayTime.format(new Date(timestamp))
@@ -41,6 +42,7 @@ export function useItemImageSrc(
   const [state, setState] = useState({ failed: false, src: '' })
   const connectionId = itemOwner(chat)?.connectionId
   const profile = chat?.profile ?? item.profile
+  const restores = useItemRestores(item, chat)
 
   useEffect(() => {
     let live = true
@@ -54,7 +56,7 @@ export function useItemImageSrc(
     return () => {
       live = false
     }
-  }, [connectionId, intent, item.sessionId, item.value, profile])
+  }, [connectionId, intent, item.sessionId, item.value, profile, restores])
 
   return state
 }
@@ -199,6 +201,7 @@ const ItemTableRow = memo(function ItemTableRow({
             title={link ? 'Copy URL' : copyPathLabel}
           />
           {!link && <ShowItemInFolder chat={chat} item={item} />}
+          <ItemFileActions chat={chat} item={item} />
         </div>
       </td>
       <td className="library-col-chat">

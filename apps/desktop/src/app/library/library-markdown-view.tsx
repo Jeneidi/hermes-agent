@@ -17,6 +17,7 @@ import type { IndexedChat } from '../artifacts/item-index-snapshot'
 
 import { chatOfItem, itemOwner } from './library-actions'
 import { useLibraryCopy } from './library-copy'
+import { ItemHistoryButton, useItemRestores } from './library-versions'
 import { ShowItemInFolder } from './show-item-in-folder'
 
 type MarkdownViewMode = 'rendered' | 'source'
@@ -49,6 +50,7 @@ export function MarkdownPreviewView({
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [mode, setMode] = useState<MarkdownViewMode>('rendered')
   const [reloadKey, setReloadKey] = useState(0)
+  const restores = useItemRestores(item, chat)
   const [state, setState] = useState<{ error: string | null; loading: boolean; text: string }>({
     error: null,
     loading: true,
@@ -82,7 +84,7 @@ export function MarkdownPreviewView({
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on primitive owner fields so background index refreshes do not re-fetch.
-  }, [item.sessionId, item.value, ownerConnectionId, ownerProfile, reloadKey])
+  }, [item.sessionId, item.value, ownerConnectionId, ownerProfile, reloadKey, restores])
 
   return (
     <div
@@ -178,6 +180,7 @@ export function MarkdownPreviewView({
             title={copy.copyPath}
           />
           <ShowItemInFolder chat={chat} className="size-8" item={item} />
+          <ItemHistoryButton chat={chat} item={item} />
           <Tip label={copy.download}>
             <Button aria-label={copy.download} onClick={() => onDownload(item)} size="icon" variant="ghost">
               <PixelIcon name="download" />
